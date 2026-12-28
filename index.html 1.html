@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TradeDesk – Risk, Journal &amp; Watchlist</title>
+<meta name="claude:search" content="A trading toolkit with a position size calculator, trade journal, manual watchlist and a candlestick chart drawn from pasted price data.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--text:#14171c;--muted:#667085;--line:#e3e6eb;--accent:#2563eb;--at:#fff;--g:#0a8f5b;--r:#d92d20;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--line:#2a313c;--accent:#4c8dff;--at:#0d1117;--g:#3fb950;--r:#f85149}}
+:root[data-theme="dark"]{--bg:#0d1117;--card:#161b22;--text:#e6edf3;--muted:#8b949e;--line:#2a313c;--accent:#4c8dff;--at:#0d1117;--g:#3fb950;--r:#f85149}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 16px}
+h1{margin:0;font-size:1.15rem}
+.tabs{display:flex;gap:6px;margin-top:10px}
+.tab{flex:1;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;font-weight:600;font-size:.9rem}
+.tab.on{background:var(--accent);color:var(--at);border-color:var(--accent)}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:1.05rem}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:.8rem;color:var(--muted);display:block;margin-bottom:3px}
+input,select,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font-size:1rem}
+.btn{background:var(--accent);color:var(--at);border:0;border-radius:10px;padding:11px;font-weight:700;width:100%;margin-top:10px;font-size:1rem;cursor:pointer}
+.res{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.m{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.m small{color:var(--muted);display:block;font-size:.75rem}
+.m b{font-size:1.1rem}
+.g{color:var(--g)}.r{color:var(--r)}
+.wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.9rem;min-width:420px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.78rem}
+.x{background:none;border:0;color:var(--muted);cursor:pointer;font-size:1rem}
+.note{color:var(--muted);font-size:.78rem;margin-top:16px;text-align:center}
+.hide{display:none}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;resize:vertical}
+.up{stroke:var(--g);fill:var(--g)}.dn{stroke:var(--r);fill:var(--r)}
+.gl{stroke:var(--line)}.tx{fill:var(--muted);font-size:11px}.ma{stroke:var(--accent);fill:none;stroke-width:1.5}
+.btns{display:flex;gap:8px}.btns .btn{margin-top:10px}.btn.alt{background:transparent;color:var(--accent);border:1.5px solid var(--accent)}
+.chk{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:.9rem}.chk input{width:auto}
+.pol h3{font-size:.95rem;margin:14px 0 4px}.pol p{font-size:.9rem;color:var(--muted);margin:0 0 6px}
+.lv-r{stroke:var(--r);stroke-dasharray:4 3;fill:none}.lv-s{stroke:var(--g);stroke-dasharray:4 3;fill:none}
+.lv-e{stroke:var(--accent);fill:none}.sg-b{fill:var(--g);stroke:none}.sg-s{fill:var(--r);stroke:none}
+.err{color:var(--r);font-size:.85rem;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>📈 TradeDesk</h1>
+  <div class="tabs">
+    <button class="tab on" data-t="calc">Calculator</button>
+    <button class="tab" data-t="journal">Journal</button>
+    <button class="tab" data-t="watch">Watchlist</button>
+    <button class="tab" data-t="chart">Chart</button>
+  </div>
+</header>
+<main>
+
+<section id="calc">
+  <div class="card">
+    <h2>Position size &amp; risk-reward</h2>
+    <div class="g2">
+      <div><label>Capital (₹)</label><input id="cap" type="number" inputmode="decimal" value="100000"></div>
+      <div><label>Risk per trade (%)</label><input id="rp" type="number" inputmode="decimal" value="1" step="0.1"></div>
+      <div><label>Entry price</label><input id="en" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Stop-loss</label><input id="sl" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Target</label><input id="tg" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Lot size (1 for shares)</label><input id="lot" type="number" inputmode="numeric" value="1"></div>
+    </div>
+    <button class="btn" id="go">Calculate</button>
+    <div class="err" id="cerr"></div>
+    <div class="res hide" id="cres"></div>
+  </div>
+</section>
+
+<section id="journal" class="hide">
+  <div class="card">
+    <h2>Add trade</h2>
+    <div class="g2">
+      <div><label>Symbol</label><input id="js" placeholder="NIFTY / RELIANCE"></div>
+      <div><label>Side</label><select id="jd"><option>Buy</option><option>Sell</option></select></div>
+      <div><label>Entry</label><input id="je" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Exit</label><input id="jx" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Quantity</label><input id="jq" type="number" inputmode="numeric"></div>
+      <div><label>Charges (₹)</label><input id="jc" type="number" inputmode="decimal" value="0"></div>
+    </div>
+    <button class="btn" id="jadd">Add to journal</button>
+    <div class="err" id="jerr"></div>
+  </div>
+  <div class="card">
+    <h2>Performance</h2>
+    <div class="res" id="stats" style="margin-top:0"></div>
+  </div>
+  <div class="card">
+    <h2>Trades</h2>
+    <div class="wrap"><table><thead><tr><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>Qty</th><th>P&amp;L</th><th></th></tr></thead><tbody id="jbody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="watch" class="hide">
+  <div class="card">
+    <h2>Add to watchlist</h2>
+    <div class="g2">
+      <div><label>Symbol</label><input id="ws" placeholder="e.g. TCS"></div>
+      <div><label>Note</label><input id="wn" placeholder="Breakout setup"></div>
+      <div><label>Support</label><input id="wsu" type="number" inputmode="decimal" step="0.05"></div>
+      <div><label>Resistance</label><input id="wr" type="number" inputmode="decimal" step="0.05"></div>
+    </div>
+    <div style="margin-top:10px"><label>Price data for chart (optional): date, open, high, low, close</label><textarea id="wp" rows="3"></textarea></div>
+    <button class="btn" id="wadd">Add</button>
+    <div class="err" id="werr"></div>
+  </div>
+  <div class="card">
+    <h2>Watching</h2>
+    <div class="wrap"><table><thead><tr><th>Symbol</th><th>Support</th><th>Resistance</th><th>Note</th><th>Chart</th><th></th></tr></thead><tbody id="wbody"></tbody></table></div>
+  </div>
+</section>
+
+<section id="chart" class="hide">
+  <div class="card">
+    <h2>Candlestick chart</h2>
+    <label>Paste price data: date + time, open, high, low, close (one row per line)</label>
+    <textarea id="csv" rows="6" placeholder="2026-12-18 10:15,24500,24620,24410,24580"></textarea>
+    <div class="btns"><button class="btn" id="draw">Draw chart</button><button class="btn alt" id="demo">Demo data</button></div>
+    <label class="chk"><input type="checkbox" id="sma" checked> 20-period moving average</label>
+    <div class="err" id="cherr"></div>
+    <div id="chartbox" style="margin-top:12px"></div>
+    <div class="res hide" id="cstats"></div>
+  </div>
+</section>
+
+<section id="privacy" class="hide"><div class="card pol"><h2>Privacy Policy</h2>
+<p>Last updated: 19 December 2026. Operator: [your name or business name]. Contact and grievance email: [your email].</p>
+<h3>What we collect</h3><p>TradeDesk has no sign-up or login today. Trades, watchlist items, price data and calculator inputs you enter are stored only in your own browser (local storage) on your device. We do not receive, copy or sell them. Clearing your browser data or using the delete buttons removes them.</p>
+<h3>Hosting</h3><p>This page is served by a hosting platform, which may log basic technical details such as IP address and device type under its own privacy policy. We add no analytics, advertising or tracking cookies.</p>
+<h3>Why data is used</h3><p>Only to run the tools you use on this page.</p>
+<h3>Your rights (Digital Personal Data Protection Act, 2023)</h3><p>As a data principal you may ask for information about your personal data, request correction or erasure, seek grievance redressal, and nominate another person to exercise your rights. Write to the email above. If your grievance is not resolved you may complain to the Data Protection Board of India.</p>
+<h3>Children</h3><p>This site is meant for adults aged 18 and above.</p>
+<h3>Changes</h3><p>If accounts, OTP verification or any server-side storage are added, this policy will be updated first and your consent asked before any personal data is collected.</p>
+<h3>Not investment advice</h3><p>TradeDesk is a record-keeping and calculation tool. It gives no buy or sell calls and no investment advice. Trading in markets involves risk of loss.</p>
+</div></section>
+
+<p class="note">Educational tool only; no buy or sell calls and no investment advice. This hosted page has no live market feed: export OHLC data from your broker or TradingView and paste it in the Chart tab. Data stays in this browser. <button class="x" id="pv" style="text-decoration:underline;font-size:.78rem">Privacy Policy</button></p>
+</main>
+
+<script>
+const $=id=>document.getElementById(id);
+const rs=n=>(n<0?"−":"")+"₹"+Math.abs(n).toLocaleString("en-IN",{maximumFractionDigits:2});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+let J=[],W=[];
+try{J=JSON.parse(localStorage.getItem("td-j")||"[]");W=JSON.parse(localStorage.getItem("td-w")||"[]")}catch(e){}
+function save(){try{localStorage.setItem("td-j",JSON.stringify(J));localStorage.setItem("td-w",JSON.stringify(W))}catch(e){}}
+
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("on",x===b));
+  ["calc","journal","watch","chart","privacy"].forEach(id=>$(id).classList.toggle("hide",id!==b.dataset.t));
+});
+
+$("go").onclick=()=>{
+  const cap=+$("cap").value,rp=+$("rp").value,en=+$("en").value,sl=+$("sl").value,tg=+$("tg").value,lot=+$("lot").value||1;
+  if(!cap||!rp||!en||!sl||en===sl){$("cerr").textContent="Enter capital, risk %, entry and a stop-loss different from entry.";$("cres").classList.add("hide");return}
+  $("cerr").textContent="";
+  const risk=cap*rp/100,perUnit=Math.abs(en-sl);
+  let qty=Math.floor(risk/perUnit/lot)*lot;
+  const lots=qty/lot,actualRisk=qty*perUnit,value=qty*en;
+  const dir=tg?((tg-en)*(en-sl)>0):true;
+  let html=`<div class="m"><small>Quantity</small><b>${qty}${lot>1?` (${lots} lot${lots===1?"":"s"})`:""}</b></div>
+  <div class="m"><small>Max risk</small><b class="r">${rs(actualRisk)}</b></div>
+  <div class="m"><small>Position value</small><b>${rs(value)}</b></div>
+  <div class="m"><small>Capital used</small><b>${(value/cap*100).toFixed(1)}%</b></div>`;
+  if(tg&&dir){const rew=qty*Math.abs(tg-en);html+=`<div class="m"><small>Potential reward</small><b class="g">${rs(rew)}</b></div><div class="m"><small>Risk : Reward</small><b>1 : ${(Math.abs(tg-en)/perUnit).toFixed(2)}</b></div>`}
+  else if(tg){html+=`<div class="m" style="grid-column:1/-1"><small>Check</small><b class="r">Target is on the same side as the stop-loss</b></div>`}
+  if(qty===0)html+=`<div class="m" style="grid-column:1/-1"><small>Note</small><b class="r">Risk budget is too small for one lot at this stop distance</b></div>`;
+  $("cres").innerHTML=html;$("cres").classList.remove("hide");
+};
+
+function pnl(t){return (t.side==="Buy"?t.x-t.e:t.e-t.x)*t.q-t.c}
+function renderJ(){
+  $("jbody").innerHTML=J.length?J.map((t,i)=>{const p=pnl(t);return `<tr><td>${esc(t.s)}</td><td>${t.side}</td><td>${t.e}</td><td>${t.x}</td><td>${t.q}</td><td class="${p>=0?"g":"r"}">${rs(p)}</td><td><button class="x" data-dj="${i}" aria-label="Delete">✕</button></td></tr>`}).join(""):`<tr><td colspan="7" style="color:var(--muted)">No trades yet</td></tr>`;
+  const ps=J.map(pnl),tot=ps.reduce((a,b)=>a+b,0),wins=ps.filter(p=>p>0),loss=ps.filter(p=>p<=0);
+  const gw=wins.reduce((a,b)=>a+b,0),gl=Math.abs(loss.reduce((a,b)=>a+b,0));
+  $("stats").innerHTML=`<div class="m"><small>Total P&amp;L</small><b class="${tot>=0?"g":"r"}">${rs(tot)}</b></div>
+  <div class="m"><small>Trades</small><b>${J.length}</b></div>
+  <div class="m"><small>Win rate</small><b>${J.length?(wins.length/J.length*100).toFixed(0):0}%</b></div>
+  <div class="m"><small>Profit factor</small><b>${gl?(gw/gl).toFixed(2):(gw?"∞":"–")}</b></div>
+  <div class="m"><small>Avg win</small><b class="g">${wins.length?rs(gw/wins.length):"–"}</b></div>
+  <div class="m"><small>Avg loss</small><b class="r">${loss.length?rs(-gl/loss.length):"–"}</b></div>`;
+}
+$("jadd").onclick=()=>{
+  const s=$("js").value.trim().toUpperCase(),e=+$("je").value,x=+$("jx").value,q=+$("jq").value,c=+$("jc").value||0;
+  if(!s||!e||!x||!q){$("jerr").textContent="Fill symbol, entry, exit and quantity.";return}
+  $("jerr").textContent="";
+  J.unshift({s,side:$("jd").value,e,x,q,c});save();renderJ();
+  ["js","je","jx","jq"].forEach(id=>$(id).value="");
+};
+
+function renderW(){
+  $("wbody").innerHTML=W.length?W.map((w,i)=>`<tr><td>${esc(w.s)}</td><td class="g">${w.su||"–"}</td><td class="r">${w.r||"–"}</td><td>${esc(w.n)}</td><td>${w.p?`<button class="x" data-wc="${i}" aria-label="Open chart">📊</button>`:"–"}</td><td><button class="x" data-dw="${i}" aria-label="Delete">✕</button></td></tr>`).join(""):`<tr><td colspan="6" style="color:var(--muted)">Nothing on watch</td></tr>`;
+}
+$("wadd").onclick=()=>{
+  const s=$("ws").value.trim().toUpperCase();
+  if(!s){$("werr").textContent="Enter a symbol.";return}
+  $("werr").textContent="";
+  W.unshift({s,n:$("wn").value.trim(),su:+$("wsu").value||0,r:+$("wr").value||0,p:$("wp").value.trim()});save();renderW();
+  ["ws","wn","wsu","wr","wp"].forEach(id=>$(id).value="");
+};
+document.addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset.dj!==undefined){J.splice(+t.dataset.dj,1);save();renderJ()}
+  if(t.dataset.dw!==undefined){W.splice(+t.dataset.dw,1);save();renderW()}
+  if(t.dataset.wc!==undefined){const w=W[+t.dataset.wc];if(w&&w.p){$("csv").value=w.p;document.querySelector('[data-t="chart"]').click();drawChart()}}
+});
+function parseCSV(t){return t.split(/\r?\n/).map(l=>l.trim().split(/[,\t;]+/)).filter(a=>a.length>=5).map(a=>({d:a[0],o:+a[1],h:+a[2],l:+a[3],c:+a[4]})).filter(r=>[r.o,r.h,r.l,r.c].every(Number.isFinite)&&r.h>=r.l)}
+function drawChart(){
+  const d=parseCSV($("csv").value).slice(-120);
+  if(d.length<2){$("cherr").textContent="Paste at least 2 valid rows: date,open,high,low,close.";return}
+  $("cherr").textContent="";
+  const W=700,H=320,pl=8,pr=60,pt=10,pb=24;
+  let hi=Math.max(...d.map(r=>r.h)),lo=Math.min(...d.map(r=>r.l));const pad=(hi-lo)*.05||1;hi+=pad;lo-=pad;
+  const x=i=>pl+(i+.5)*(W-pl-pr)/d.length,y=v=>pt+(hi-v)*(H-pt-pb)/(hi-lo),bw=Math.max(1,(W-pl-pr)/d.length*.7);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Candlestick chart">`;
+  for(let k=0;k<=4;k++){const v=lo+(hi-lo)*k/4;s+=`<line class="gl" x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}"/><text class="tx" x="${W-pr+4}" y="${y(v)+4}">${v.toFixed(2)}</text>`}
+  d.forEach((r,i)=>{const c=r.c>=r.o?"up":"dn";s+=`<line class="${c}" x1="${x(i)}" x2="${x(i)}" y1="${y(r.h)}" y2="${y(r.l)}"/><rect class="${c}" x="${x(i)-bw/2}" y="${y(Math.max(r.o,r.c))}" width="${bw}" height="${Math.max(1,Math.abs(y(r.o)-y(r.c)))}"/>`});
+  if($("sma").checked&&d.length>=20){let p="";for(let i=19;i<d.length;i++){const m=d.slice(i-19,i+1).reduce((a,r)=>a+r.c,0)/20;p+=(p?"L":"M")+x(i)+","+y(m)}s+=`<path class="ma" d="${p}"/>`}
+  s+=`<text class="tx" x="${pl}" y="${H-6}">${esc(d[0].d)}</text><text class="tx" x="${W-pr}" y="${H-6}" text-anchor="end">${esc(d[d.length-1].d)}</text></svg>`;
+  $("chartbox").innerHTML=s;
+  const last=d[d.length-1],prev=d[d.length-2],ch=last.c-prev.c;
+  $("cstats").innerHTML=`<div class="m"><small>Last close</small><b>${last.c.toFixed(2)}</b></div><div class="m"><small>Change</small><b class="${ch>=0?"g":"r"}">${ch>=0?"+":"−"}${Math.abs(ch).toFixed(2)} (${(ch/prev.c*100).toFixed(2)}%)</b></div><div class="m"><small>Period high</small><b>${Math.max(...d.map(r=>r.h)).toFixed(2)}</b></div><div class="m"><small>Period low</small><b>${Math.min(...d.map(r=>r.l)).toFixed(2)}</b></div>`;
+  $("cstats").classList.remove("hide");
+}
+$("draw").onclick=drawChart;
+$("sma").onchange=()=>{if($("csv").value.trim())drawChart()};
+$("demo").onclick=()=>{let p=24000,rows=[];for(let i=1;i<=60;i++){const o=p,c=o+(Math.random()-.48)*120,h=Math.max(o,c)+Math.random()*50,l=Math.min(o,c)-Math.random()*50;rows.push(`Demo-${i},${o.toFixed(2)},${h.toFixed(2)},${l.toFixed(2)},${c.toFixed(2)}`);p=c}$("csv").value=rows.join("\n");drawChart()};
+$("pv").onclick=()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));["calc","journal","watch","chart","privacy"].forEach(id=>$(id).classList.toggle("hide",id!=="privacy"));window.scrollTo(0,0)};
+renderJ();renderW();
+</script>
+</body>
+</html>
